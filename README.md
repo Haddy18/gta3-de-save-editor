@@ -95,11 +95,13 @@ You can verify the result yourself by uploading the file to
 
 ## Preparing the remaining event achievements
 
-Nine achievements are awarded by the game when an event happens, not by
+Twelve achievements are awarded by the game when an event happens, not by
 the save state alone: **Man Toyz**, **Furious First Responder**, **King of
 Liberty City**, **Talks a Lot**, **Blood in the Streets**, **Instigator**,
-**Cheaters Do Prosper!**, **Play Fetch** and **Pest Control**. Editing the
-final counters does not fire those events.
+**Cheaters Do Prosper!**, **Play Fetch**, **Pest Control**, **Wheels Up**,
+**Liberty City Secrets** and **Where To?**. Editing the final counters does
+not fire those events: the game's own scripts award them on the last
+pickup, jump, fare or delivery, so the editor leaves that last step for you.
 
 With a save open, press **Prepare achievements**. The editor puts each one
 at its final trigger:
@@ -119,9 +121,16 @@ at its final trigger:
   Blood in the Streets. This needs a save that still has live rampages;
   if yours no longer has any, the editor skips this part and tells you to
   use an earlier backup (for example `GTA3sf1 - copia.sav`).
-- **King of Liberty City** — unlocks with the other eight.
+- **Wheels Up** — 19/20 unique jumps; complete the jump the editor leaves
+  pending.
+- **Liberty City Secrets** — 99/100 hidden packages; collect the one left
+  in the map. That last pickup also takes the progress counter to 154, so
+  it is the natural trigger for **Is That All You've Got?** too.
+- **Where To?** — 99/100 taxi fares; drive one more fare.
+- **King of Liberty City** — unlocks with the other eleven.
 
-The button changes the progress counter (a 100% save will go down), so use
+The button changes the progress counter (a 100% save will go down), because
+every prepared achievement is left one final action short, so use
 **Save as...** and keep your original 100% save. Achievements you have already
 unlocked stay unlocked.
 

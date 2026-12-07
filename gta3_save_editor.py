@@ -974,8 +974,9 @@ def apply_state(sav, st):
     n_ramp = sum(v for (k, _), v in st.items() if k == "rampage")
     sav.set_stat(ST_JUMPS_FOUND, n_jumps)
     sav.set_stat(ST_RAMPAGES, n_ramp)
-    sav.set_flag("TOTAL_COMPLETED_USJ", n_jumps)
-    sav.set_flag("TOTAL_RAMPAGES_PASSED", n_ramp)
+    # these are 32-bit script counters, not 0/1 flags
+    sav.set_global("TOTAL_COMPLETED_USJ", n_jumps)
+    sav.set_global("TOTAL_RAMPAGES_PASSED", n_ramp)
     # the reward banked for the rampages: 5000 each in the saves
     # (4 passed -> 20000, 9 -> 45000)
     sav.set_global("RAMPAGE_REWARD", 5000 * n_ramp)
@@ -985,8 +986,10 @@ def apply_state(sav, st):
             sav.set_stat(_idx, _secs)
     sav.set_packages(st[("meta", "packages")])
     sav.set_stat(ST_PARAMEDIC, st[("meta", "paramedic")])
+    # TAXI_PASSED is the fare counter itself (the script increments it and
+    # checks `taxi_passed = 100` for the Borgnine); it is not a 100/0 flag.
     sav.set_stat(ST_TAXI, st[("meta", "taxi")])
-    sav.set_flag("TAXI_PASSED", 100 if st[("meta", "taxi")] >= TAXI_MAX else 0)
+    sav.set_global("TAXI_PASSED", st[("meta", "taxi")])
     fire = st[("meta", "fire")]
     vig = st[("meta", "vig")]
     sav.set_fire_islands(fire)
@@ -1024,14 +1027,15 @@ def prepare_achievements(sav):
     The game awards these from script calls when the event happens, so
     writing only the final counter does not unlock them. This puts the
     save at 3/4 RC missions, Rumble pending, one Shoreside fire pending,
-    the SSV Cheetah pending, the Rhino pending and 1999 exploded cars,
-    plus 9 passed / 11 live rampages (Instigator and Blood in the Streets
-    are a chain: 1 + 9 + 1 rampages). It returns (new_state, report),
-    where each report item is (title, status, action).
+    the SSV Cheetah pending, the Rhino pending, 1999 exploded cars, 99
+    taxi fares, 19 unique jumps and 99 packages, plus 9 passed / 11 live
+    rampages (Instigator and Blood in the Streets are a chain:
+    1 + 9 + 1 rampages). It returns (new_state, report), where each
+    report item is (title, status, action).
 
-    Rampages are the only part that can be impossible: a save where the
-    editor already collected them has no pickups left to complete, so
-    that part is reported as skipped instead of being faked.
+    Rampages and packages are the parts that can be impossible: a save
+    where the pool was already emptied has no pickups left to complete,
+    so that part is reported as skipped instead of being faked.
     """
     st = sav.read_state()
     report = []
@@ -1069,6 +1073,33 @@ def prepare_achievements(sav):
     sav.set_stat(ST_CARS_EXPLODED, CARS_EXPLODED_TARGET)
     report.append(("Cheaters Do Prosper!", "prepared",
                    "Blow up one car."))
+
+    # --- Where To?: 99 fares, the 100th one is the trigger ---
+    st[("meta", "taxi")] = TAXI_MAX - 1
+    report.append(("Where To?", "prepared",
+                   "Complete one last taxi fare (the save is left at 99/100)."))
+
+    # --- Wheels Up: usj.sc awards it when its own counter reaches 20,
+    #     so leave one of the 20 jumps pending ---
+    for i, (_lbl, flag) in enumerate(USJS, 1):
+        st[("usj", flag)] = 0 if i == len(USJS) else 1
+    report.append(("Wheels Up", "prepared",
+                   "Complete the last unique jump (USJ 20 is left pending)."))
+
+    # --- Liberty City Secrets: the engine awards it when the 100th
+    #     package is picked up, so keep one package physically alive ---
+    alive = sav.packages_alive()
+    if alive:
+        st[("meta", "packages")] = 99
+        report.append(("Liberty City Secrets", "prepared",
+                       "Collect the last hidden package (the save is left "
+                       "at 99/100)."))
+    else:
+        report.append(("Liberty City Secrets", "skipped",
+                       "All 100 packages are already gone from the pickup "
+                       "pool, so the file no longer knows where they were "
+                       "and they cannot be restored. Use a save that still "
+                       "has one package left."))
 
     # --- Play Fetch: SSV garage missing only the Cheetah ---
     st[("meta", "ie_pdx")] = 0xFFFF
@@ -1474,8 +1505,8 @@ def run_gui():
                     "This edits the loaded save so the remaining event-based "
                     "achievements are one action away.\n\n"
                     "It changes the progress number (a 154 save will go "
-                    "down) and may free rampage pickups. Achievements you already "
-                    "unlocked stay unlocked.\n\n"
+                    "down) and may free rampage and package pickups. "
+                    "Achievements you already unlocked stay unlocked.\n\n"
                     "Afterwards use 'Save as...' to write a copy; do not "
                     "overwrite your original 100% save.\n\nContinue?"):
                 return
@@ -1752,6 +1783,14 @@ def selftest():
                   and pchk.fire_islands()[2] == FIRE_ISLAND_OK - 1)
             check("prepare: 1999 cars exploded",
                   pchk.stat(ST_CARS_EXPLODED) == CARS_EXPLODED_TARGET)
+            check("prepare: 99 taxi fares in stat and script counter",
+                  pchk.stat(ST_TAXI) == TAXI_MAX - 1
+                  and pchk.global32("TAXI_PASSED") == TAXI_MAX - 1)
+            check("prepare: 19/20 unique jumps",
+                  pchk.stat(ST_JUMPS_FOUND) == len(USJS) - 1
+                  and sum(1 for _l, f in USJS if pchk.flag(f)) == len(USJS) - 1)
+            check("prepare: 99 packages with one left in the pool",
+                  pchk.packages() == 99 and pchk.packages_alive() == 1)
             check("prepare: crane 0x6F", pchk.ie_crane() == 0x6F)
             check("prepare: PDX full / SSV missing Cheetah",
                   pchk.ie_portland() == 0xFFFF
