@@ -140,6 +140,11 @@ unlocked stay unlocked.
   everything by structure, so it isn't tied to one specific playthrough.
 - Single-player only. It edits your local save file; it does not touch
   online services. Still — always keep a backup.
+- **Phone missions cannot be replayed.** Unticking one in the **Phone**
+  tab rewrites the checklist and the progress counters, but not the
+  payphone: the mission script that made it ring has already ended, and a
+  save file cannot start it again. Like a story mission, a phone mission
+  that was passed can only be played from a backup made before it.
 - Missing a feature or found a bug? See [Contributing](#contributing).
 
 ## Contributing

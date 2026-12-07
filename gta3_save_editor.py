@@ -1236,6 +1236,15 @@ def run_gui():
                 self._check_group(box, [("mission", f, n)
                                         for s2, n, f in MISSIONS if s2 == section])
             # phones
+            ttk.Label(self.tab_phone.inner,
+                      text="Ticking a phone mission only edits the checklist "
+                           "and the progress counters. GTA III does not replay "
+                           "a mission that was already passed: the mission "
+                           "script that made the payphone ring has ended, and "
+                           "a save cannot start it again. Use a backup from "
+                           "before that mission if you want to play it.",
+                      wraplength=560, justify="left", foreground="#666").pack(
+                fill="x", padx=10, pady=(6, 2))
             for section in ("Phone: El Burro", "Phone: Marty",
                             "Phone: K. Courtney", "Phone: D-Ice"):
                 box = ttk.LabelFrame(self.tab_phone.inner, text=" " + section + " ",
